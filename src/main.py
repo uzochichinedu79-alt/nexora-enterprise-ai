@@ -1,7 +1,9 @@
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from src.core.config import settings
+from src.api.dependencies import get_settings
+from src.api.v1.router import api_router
+from src.core.config import settings, Settings
 
 
 app = FastAPI(
@@ -22,15 +24,21 @@ async def root():
     }
 
 
-
 @app.get("/health")
-async def health_check():
+async def health_check(
+    config: Settings = Depends(get_settings),
+):
     return {
         "status": "healthy",
-        "application": settings.APP_NAME,
-        "version": settings.APP_VERSION,
-        "environment": settings.ENVIRONMENT,
-        "debug": settings.DEBUG,
-        "is_production": settings.is_production,
+        "application": config.APP_NAME,
+        "version": config.APP_VERSION,
+        "environment": config.ENVIRONMENT,
+        "debug": config.DEBUG,
+        "is_production": config.is_production,
     }
 
+
+app.include_router(
+    api_router,
+    prefix="/api/v1",
+)
