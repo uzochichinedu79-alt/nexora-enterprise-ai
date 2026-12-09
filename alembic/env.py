@@ -6,9 +6,8 @@ from sqlalchemy import engine_from_config, pool
 
 from src.core.config import get_settings
 from src.models.base import Base
-
-# Import models here as they are created.
-# This ensures they register with Base.metadata.
+from src.models.user import User
+from src.models.document import Document
 
 config = context.config
 
@@ -22,6 +21,7 @@ config.set_main_option(
     settings.DATABASE_URL.replace("%", "%%"),
 )
 
+# Register all application models with Alembic.
 target_metadata = Base.metadata
 
 
