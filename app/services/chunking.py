@@ -5,16 +5,19 @@ import re
 def chunk_text(
     text: str,
     chunk_size: int = 500,
+    overlap: int = 50,
 ) -> list[dict]:
     """
-    Split document text into meaningful chunks.
+    Split document text into chunks with configurable overlap.
 
     Args:
         text: Extracted document text.
         chunk_size: Maximum target chunk size in words.
+        overlap: Number of words shared between chunks.
 
     Returns:
-        A list of dictionaries containing chunk indexes and text.
+        A list of dictionaries containing chunk indexes,
+        text, and word counts.
     """
 
     if not isinstance(text, str):
@@ -26,53 +29,46 @@ def chunk_text(
     if not isinstance(chunk_size, int) or isinstance(chunk_size, bool):
         raise TypeError("Chunk size must be an integer.")
 
+    if not isinstance(overlap, int) or isinstance(overlap, bool):
+        raise TypeError("Overlap must be an integer.")
+
     if chunk_size < 1:
         raise ValueError("Chunk size must be greater than zero.")
 
-    # Split text into paragraphs.
-    paragraphs = [
-        paragraph.strip()
-        for paragraph in re.split(r"\n\s*\n", text)
-        if paragraph.strip()
-    ]
+    if overlap < 0:
+        raise ValueError("Overlap cannot be negative.")
+
+    if overlap >= chunk_size:
+        raise ValueError("Overlap must be smaller than chunk size.")
+
+    # Split text into sentences.
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+
+    # Convert sentences into words.
+    words = []
+
+    for sentence in sentences:
+        words.extend(sentence.split())
 
     chunks = []
-    current_chunk = []
-    current_word_count = 0
+    start = 0
+    chunk_index = 0
 
-    for paragraph in paragraphs:
-        sentences = re.split(
-            r"(?<=[.!?])\s+",
-            paragraph
-        )
+    while start < len(words):
+        end = min(start + chunk_size, len(words))
 
-        for sentence in sentences:
-            sentence = sentence.strip()
+        chunk_words = words[start:end]
 
-            if not sentence:
-                continue
+        chunks.append({
+            "chunk_index": chunk_index,
+            "text": " ".join(chunk_words),
+            "word_count": len(chunk_words),
+        })
 
-            sentence_word_count = len(sentence.split())
+        if end == len(words):
+            break
 
-            if (
-                current_word_count + sentence_word_count > chunk_size
-                and current_chunk
-            ):
-                chunks.append(" ".join(current_chunk))
-                current_chunk = []
-                current_word_count = 0
+        start = end - overlap
+        chunk_index += 1
 
-            current_chunk.append(sentence)
-            current_word_count += sentence_word_count
-
-    if current_chunk:
-        chunks.append(" ".join(current_chunk))
-
-    return [
-        {
-            "chunk_index": index,
-            "text": chunk,
-            "word_count": len(chunk.split()),
-        }
-        for index, chunk in enumerate(chunks)
-    ]
+    return chunks
